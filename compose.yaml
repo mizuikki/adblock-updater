@@ -5,6 +5,9 @@ services:
     image: adblock-updater:local
     build:
       context: .
+      # Build over the host network so GitHub downloads use the host's
+      # transparent proxy instead of the slow default bridge.
+      network: host
       args:
         ALPINE_VERSION: ${ALPINE_VERSION:-3.24}
         SING_BOX_VERSION: ${SING_BOX_VERSION:-1.14}
