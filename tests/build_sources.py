@@ -64,9 +64,11 @@ def main():
         assert service["build"]["args"]["ALPINE_VERSION"] == "3.24"
         assert service["build"]["args"]["SING_BOX_VERSION"] == "1.14"
         project_name = f"adblock-updater-config-test-{os.getpid()}"
+        (Path(directory) / "state").mkdir()
         isolated = dict(
             environment,
             DATA_PATH=directory,
+            STATE_PATH=str(Path(directory) / "state"),
             UPDATER_NETWORK=project_name,
             UPDATER_NETWORK_EXTERNAL="false",
         )

@@ -2,6 +2,7 @@
 .env
 .env.*
 data
+state
 tests
 **/__pycache__
 *.tar

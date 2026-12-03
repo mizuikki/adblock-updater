@@ -44,6 +44,7 @@ class Config:
     retry_delays: tuple
     timezone: ZoneInfo
     update_time: time
+    state_dir: Path = Path("/state")
 
     @property
     def rules(self):
@@ -86,4 +87,5 @@ class Config:
             delays,
             timezone,
             update_time,
+            Path(os.environ.get("STATE_DIR", "/state")),
         )

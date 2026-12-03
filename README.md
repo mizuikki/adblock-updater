@@ -10,9 +10,10 @@ Requirements: Docker Engine and Docker Compose v2 or later. Building the image r
 
 ```sh
 cp .env.example .env
+mkdir -p data state
 ```
 
-Edit `.env` and set at least one of `DOWNLOAD_URL_1` through `DOWNLOAD_URL_4` to a trusted binary rule-set URL before starting. All four values are empty in the template. Then run:
+Edit `.env` and set at least one of `DOWNLOAD_URL_1` through `DOWNLOAD_URL_4` to a trusted binary rule-set URL before starting. All four values are empty in the template. Create the host directories referenced by `DATA_PATH` and `STATE_PATH` first; the container refuses to create them itself. Then run:
 
 ```sh
 docker compose build
@@ -21,6 +22,8 @@ docker compose logs -f --tail 100
 ```
 
 Rules are stored in `./data/adblocksingbox.srs` by default. The previous file is saved as `adblocksingbox.srs.bak`. Mount this directory into your sing-box deployment, or set `DATA_PATH` in `.env` to an existing rules directory.
+
+Execution history is appended to `./state/history.jsonl`; set `STATE_PATH` in `.env` to keep it elsewhere. This directory holds only updater state, so the rules directory can be shared with other software.
 
 The default schedule is **04:30 UTC**. Set `TZ` to an IANA timezone and `UPDATE_TIME` to an `HH:MM` value to change it. The image does not contain an initial rule set; the first successful download creates it.
 
@@ -127,7 +130,18 @@ docker compose run --rm adblock-updater --once
 
 Both commands return the update's exit status: `0` on success, `1` on update failure, `2` on configuration or startup failure, and `75` if another update holds the lock. A failure remains nonzero even when existing rules are retained. Concurrent updates use the same lock, which is released automatically when a process exits.
 
+Inspect the recorded history without reading logs:
+
+```sh
+docker compose run --rm adblock-updater --status
+docker compose run --rm adblock-updater --status --json
+```
+
+The status output shows the current rules file, the last attempt and last success, the next scheduled run, and how many events are recorded. It exits with `0` when the last attempt succeeded, `1` when it failed, and `2` when no attempt is recorded. Each update appends events to `history.jsonl`: startup, update start, source failures, successful updates, failures, retries, clock changes, and shutdown. Source URLs are recorded without credentials or query strings. The file is trimmed to its most recent 2048 lines after it exceeds 1 MiB, so it does not grow without bound.
+
 Logs include failed sources, successful updates, retry delays, and the next scheduled run. Compose rotates this service's logs at 10 MiB and retains three files. A running container indicates that the scheduler is active; check the logs for update results.
+
+The container runs with a read-only root filesystem, no Linux capabilities, and `no-new-privileges`. It writes only to `/data`, `/state`, and a `tmpfs` mounted at `/tmp` for validation scratch space.
 
 Each update downloads to a temporary file in the rules directory, validates it, backs up the previous rules, and atomically replaces the final file. Empty or invalid downloads are rejected, and fallback sources are tried when configured. Connection, request, validation, and overall job budgets prevent stalled requests from blocking the scheduler indefinitely.
 

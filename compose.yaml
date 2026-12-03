@@ -19,6 +19,14 @@ services:
     init: true
     restart: unless-stopped
     stop_grace_period: 10s
+    read_only: true
+    tmpfs:
+      # Validation extracts rule sets here; the root filesystem is read-only.
+      - /tmp:rw,noexec,nosuid,nodev,size=128m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
     environment:
       - TZ=${TZ:-UTC}
       - UPDATE_TIME=${UPDATE_TIME:-04:30}
@@ -34,7 +42,18 @@ services:
       - DOWNLOAD_URL_3
       - DOWNLOAD_URL_4
     volumes:
-      - ${DATA_PATH:-./data}:/data
+      # Directory that receives the generated rule-set files.
+      - type: bind
+        source: ${DATA_PATH:-./data}
+        target: /data
+        bind:
+          create_host_path: false
+      # Persistent updater state, including execution history.
+      - type: bind
+        source: ${STATE_PATH:-./state}
+        target: /state
+        bind:
+          create_host_path: false
     networks:
       - updater
     logging:

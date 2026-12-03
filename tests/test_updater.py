@@ -11,6 +11,7 @@ from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import history
 import update_rules
 from common import Config
 from run import next_daily, retry_delay
@@ -31,6 +32,7 @@ class UpdaterTests(unittest.TestCase):
             (1, 2, 3),
             ZoneInfo("Asia/Shanghai"),
             daily_time(4, 30),
+            Path(self.directory.name) / "state",
         )
         self.config.rules.write_bytes(b"old usable rules")
 
@@ -110,12 +112,23 @@ class UpdaterTests(unittest.TestCase):
             self.assertEqual(update_rules.update(self.config), 1)
 
     def test_deadline_stops_before_any_download(self):
-        with patch.object(update_rules.time, "monotonic", side_effect=[0, 11]):
+        with patch.object(update_rules.time, "monotonic", side_effect=[0, 11, 11]):
             with patch.object(update_rules, "command") as command:
                 self.assertEqual(update_rules.update(self.config), 1)
                 command.assert_not_called()
         self.assertEqual(self.config.rules.read_bytes(), b"old usable rules")
         self.assert_clean()
+
+    def test_update_records_history_events(self):
+        with patch.object(update_rules, "command", side_effect=RuntimeError("offline")):
+            self.assertEqual(update_rules.update(self.config), 1)
+        entries = history.events(self.config.state_dir)
+        self.assertEqual(
+            [entry["event"] for entry in entries],
+            ["update_start", "source_failed", "source_failed", "update_failure"],
+        )
+        self.assertEqual(entries[1]["source"], "<invalid-url>")
+        self.assertTrue(entries[-1]["rules_retained"])
 
     def test_timed_out_source_can_fall_back(self):
         def command(args, _timeout):

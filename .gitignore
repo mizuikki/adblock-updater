@@ -2,6 +2,7 @@
 .env.*
 !.env.example
 data/
+state/
 __pycache__/
 *.py[cod]
 *.tar
