@@ -13,6 +13,8 @@ services:
         SING_BOX_VERSION: ${SING_BOX_VERSION:-1.14}
         APK_MIRROR: ${APK_MIRROR:-}
         SING_BOX_RELEASE_BASE_URL: ${SING_BOX_RELEASE_BASE_URL:-}
+        SING_BOX_TAGS_API_URL: ${SING_BOX_TAGS_API_URL:-}
+        # Deprecated; the resolver rejects a non-empty value.
         SING_BOX_RELEASES_API_URL: ${SING_BOX_RELEASES_API_URL:-}
         SING_BOX_DOWNLOAD_URL: ${SING_BOX_DOWNLOAD_URL:-}
     container_name: adblock-updater

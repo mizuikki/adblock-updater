@@ -14,6 +14,8 @@ COPY build/resolve_sing_box.py /build/resolve_sing_box.py
 
 ARG SING_BOX_VERSION=1.14
 ARG SING_BOX_RELEASE_BASE_URL
+ARG SING_BOX_TAGS_API_URL
+# Deprecated; kept so a stale value fails with a clear message.
 ARG SING_BOX_RELEASES_API_URL
 ARG SING_BOX_DOWNLOAD_URL
 ARG TARGETARCH

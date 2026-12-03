@@ -35,10 +35,12 @@ Official build URLs and empty rule-source defaults are defined in [`config/defau
 | --- | --- | --- |
 | `APK_MIRROR` | `https://dl-cdn.alpinelinux.org/alpine` | Alpine repository base URL; the image's release branch and `main`/`community` paths are appended automatically |
 | `SING_BOX_RELEASE_BASE_URL` | `https://github.com/SagerNet/sing-box/releases/download` | Base URL for the selected sing-box release archive |
-| `SING_BOX_RELEASES_API_URL` | `https://api.github.com/repos/SagerNet/sing-box/releases` | Releases-list API used to resolve the newest stable patch in a version series |
+| `SING_BOX_TAGS_API_URL` | `https://api.github.com/repos/SagerNet/sing-box/tags` | Repository tags API used to resolve the newest stable patch in a version series |
 | `SING_BOX_DOWNLOAD_URL` | Empty | Full archive URL; takes precedence over the release base URL |
 | `DOWNLOAD_URL_1` | Empty | Primary rule source; configure this or at least one fallback source |
 | `DOWNLOAD_URL_2` through `DOWNLOAD_URL_4` | Empty | Optional fallback rule sources, tried in order |
+
+`SING_BOX_RELEASES_API_URL` has been replaced by `SING_BOX_TAGS_API_URL`. A non-empty legacy value fails the build with a clear message instead of reading the wrong endpoint.
 
 For example, configure your own mirrors and rule sources in `.env`. These `example.com` URLs are illustrative and must be replaced with real URLs:
 
@@ -108,7 +110,7 @@ ALPINE_VERSION=3.24
 SING_BOX_VERSION=1.14
 ```
 
-The official `alpine:3.24` tag follows the newest Alpine 3.24.x patch. During the image build, `SING_BOX_VERSION=1.14` queries the releases-list API, reads its pages, excludes drafts and prereleases, and chooses the highest stable 1.14.x version by numeric version order. It never selects another series such as 1.15.x. API failures, incomplete pagination, or no matching release fail the build explicitly.
+The official `alpine:3.24` tag follows the newest Alpine 3.24.x patch. During the image build, `SING_BOX_VERSION=1.14` queries the tags API, reads its pages, and chooses the highest stable 1.14.x version by numeric version order. Prerelease tags such as `v1.15.0-alpha.16` do not match the stable version pattern and are ignored; draft releases have no tag and are never selected. It never accepts another series such as 1.15.x. API failures, incomplete pagination, or no matching release fail the build explicitly. Tags pages are around 5 KB each, so the lookup stays small even when several pages are read.
 
 Use exact versions such as `ALPINE_VERSION=3.24.4` and `SING_BOX_VERSION=1.14.7` to retain a specific patch. Exact sing-box versions do not query the API. Setting `SING_BOX_DOWNLOAD_URL` also skips version resolution and uses that URL directly.
 
@@ -198,5 +200,5 @@ Licensed under the [MIT License](LICENSE).
 - [Ruff configuration](https://docs.astral.sh/ruff/configuration/)
 - [Pyright configuration](https://github.com/microsoft/pyright/blob/main/docs/configuration.md)
 - [Alpine repositories](https://wiki.alpinelinux.org/wiki/Repositories)
-- [GitHub releases API](https://docs.github.com/en/rest/releases/releases#list-releases)
+- [GitHub tags API](https://docs.github.com/en/rest/repos/repos#list-repository-tags)
 - [sing-box rule-set source format](https://sing-box.sagernet.org/configuration/rule-set/source-format/)

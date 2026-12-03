@@ -34,6 +34,7 @@ def main():
         not in (
             "APK_MIRROR",
             "SING_BOX_RELEASE_BASE_URL",
+            "SING_BOX_TAGS_API_URL",
             "SING_BOX_RELEASES_API_URL",
             "SING_BOX_DOWNLOAD_URL",
             "COMPOSE_FILE",
@@ -113,7 +114,7 @@ def main():
         settings.write_text(
             "DOWNLOAD_URL_1=\nDOWNLOAD_URL_2=https://rules.example.com/custom.srs\n"
             "SING_BOX_RELEASE_BASE_URL=https://releases.example.com/custom\n"
-            "SING_BOX_RELEASES_API_URL=https://releases.example.com/api\n"
+            "SING_BOX_TAGS_API_URL=https://releases.example.com/api\n"
             "SING_BOX_DOWNLOAD_URL=https://releases.example.com/archive.tar.gz\n"
         )
         service = compose()
@@ -128,8 +129,7 @@ def main():
             == "https://releases.example.com/archive.tar.gz"
         )
         assert (
-            service["build"]["args"]["SING_BOX_RELEASES_API_URL"]
-            == "https://releases.example.com/api"
+            service["build"]["args"]["SING_BOX_TAGS_API_URL"] == "https://releases.example.com/api"
         )
         print("PASS Compose forwards user overrides and preserves unset versus empty sources")
 
@@ -150,19 +150,19 @@ def main():
             requests.append(self.path)
             parsed = urlsplit(self.path)
             body = payload
-            if parsed.path == "/api/releases":
+            if parsed.path == "/api/tags":
                 page = parse_qs(parsed.query)["page"][0]
                 if page == "1":
-                    releases = [
-                        {"tag_name": "v1.14.9"},
-                        {"tag_name": "v1.15.0"},
-                        {"tag_name": "v1.14.99", "prerelease": True},
-                        {"tag_name": "v1.14.100", "draft": True},
+                    tags = [
+                        {"name": "v1.14.9"},
+                        {"name": "v1.15.0"},
+                        {"name": "v1.14.99-rc.1"},
+                        {"name": "v1.15.0-alpha.16"},
                     ]
-                    releases += [{"tag_name": "v1.13.0"}] * (100 - len(releases))
+                    tags += [{"name": "v1.13.0"}] * (100 - len(tags))
                 else:
-                    releases = [{"tag_name": "v1.14.10"}]
-                body = json.dumps(releases).encode()
+                    tags = [{"name": "v1.14.10"}]
+                body = json.dumps(tags).encode()
             self.send_response(200)
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
@@ -217,7 +217,7 @@ def main():
             "--build-arg",
             "TARGETARCH=amd64",
             "--build-arg",
-            "SING_BOX_RELEASES_API_URL=https://unused.invalid/api",
+            "SING_BOX_TAGS_API_URL=https://unused.invalid/api",
             "--build-arg",
             f"SING_BOX_RELEASE_BASE_URL={url}/custom-releases/",
         )
@@ -250,13 +250,13 @@ def main():
             "--build-arg",
             "TARGETARCH=amd64",
             "--build-arg",
-            f"SING_BOX_RELEASES_API_URL={url}/api/releases?channel=stable",
+            f"SING_BOX_TAGS_API_URL={url}/api/tags?channel=stable",
             "--build-arg",
             f"SING_BOX_RELEASE_BASE_URL={url}/custom-releases",
         )
         assert [urlsplit(request).path for request in requests] == [
-            "/api/releases",
-            "/api/releases",
+            "/api/tags",
+            "/api/tags",
             "/custom-releases/v1.14.10/sing-box-1.14.10-linux-amd64-musl.tar.gz",
         ], requests
         assert [parse_qs(urlsplit(request).query)["page"] for request in requests[:2]] == [
@@ -277,7 +277,7 @@ def main():
             == binary.decode()
         )
         print(
-            "PASS series resolution scans API pages, excludes prereleases and selects patch 10 over 9"
+            "PASS series resolution scans tags pages, ignores prerelease tags and selects patch 10 over 9"
         )
 
         requests.clear()
@@ -287,7 +287,7 @@ def main():
             "--build-arg",
             "SING_BOX_RELEASE_BASE_URL=https://unused.invalid/releases",
             "--build-arg",
-            "SING_BOX_RELEASES_API_URL=https://unused.invalid/api",
+            "SING_BOX_TAGS_API_URL=https://unused.invalid/api",
             "--build-arg",
             f"SING_BOX_DOWNLOAD_URL={url}/arbitrary/archive.tar.gz",
         )

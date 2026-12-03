@@ -27,7 +27,7 @@ def version_parts(value):
 def page_url(api_url, page):
     parsed = urlsplit(api_url)
     if parsed.scheme not in ("https", "http") or not parsed.netloc:
-        raise ValueError("SING_BOX_RELEASES_API_URL must be an HTTP(S) releases-list URL")
+        raise ValueError("SING_BOX_TAGS_API_URL must be an HTTP(S) tags-list URL")
     query = [
         (key, value)
         for key, value in parse_qsl(parsed.query, keep_blank_values=True)
@@ -60,14 +60,14 @@ def fetch_page(api_url, page, timeout):
         check=False,
     )
     if result.returncode:
-        raise RuntimeError(f"release API request failed: {result.stderr.strip()}")
+        raise RuntimeError(f"tags API request failed: {result.stderr.strip()}")
     try:
-        releases = json.loads(result.stdout)
+        tags = json.loads(result.stdout)
     except json.JSONDecodeError as error:
-        raise ValueError("release API did not return valid JSON") from error
-    if not isinstance(releases, list) or any(not isinstance(item, dict) for item in releases):
-        raise ValueError("release API must return a JSON list of release objects")
-    return releases
+        raise ValueError("tags API did not return valid JSON") from error
+    if not isinstance(tags, list) or any(not isinstance(item, dict) for item in tags):
+        raise ValueError("tags API must return a JSON list of tag objects")
+    return tags
 
 
 def resolve_version(requested, api_url):
@@ -79,24 +79,24 @@ def resolve_version(requested, api_url):
     for page in range(1, MAX_PAGES + 1):
         remaining = deadline - time.monotonic()
         if remaining <= 0:
-            raise TimeoutError("release API lookup exceeded its time budget")
-        releases = fetch_page(api_url, page, min(30, remaining))
-        for release in releases:
-            if release.get("draft") or release.get("prerelease"):
-                continue
-            tag = release.get("tag_name")
-            if not isinstance(tag, str):
+            raise TimeoutError("tags API lookup exceeded its time budget")
+        tags = fetch_page(api_url, page, min(30, remaining))
+        for tag in tags:
+            # Tags API has no draft or prerelease flags; the version pattern
+            # rejects anything that is not a stable major.minor.patch release.
+            name = tag.get("name")
+            if not isinstance(name, str):
                 continue
             try:
-                version = version_parts(tag)
+                version = version_parts(name)
             except ValueError:
                 continue
             if len(version) == 3 and version[:2] == series:
                 newest = max(newest, version) if newest is not None else version
-        if len(releases) < PAGE_SIZE:
+        if len(tags) < PAGE_SIZE:
             break
     else:
-        raise RuntimeError("release API pagination limit reached before the complete list was read")
+        raise RuntimeError("tags API pagination limit reached before the complete list was read")
     if newest is None:
         raise ValueError(f"no stable sing-box release found in series {requested}")
     return ".".join(map(str, newest))
@@ -110,9 +110,12 @@ def main():
         for line in defaults_file.read_text().splitlines()
         if line and not line.startswith("#")
     )
-    api_url = (
-        os.environ.get("SING_BOX_RELEASES_API_URL") or defaults["DEFAULT_SING_BOX_RELEASES_API_URL"]
-    )
+    if os.environ.get("SING_BOX_RELEASES_API_URL"):
+        raise ValueError(
+            "SING_BOX_RELEASES_API_URL is deprecated; "
+            "set SING_BOX_TAGS_API_URL to the repository tags URL"
+        )
+    api_url = os.environ.get("SING_BOX_TAGS_API_URL") or defaults["DEFAULT_SING_BOX_TAGS_API_URL"]
     resolved = resolve_version(requested, api_url)
     print(f"Resolved sing-box {requested} to {resolved}", file=sys.stderr)
     print(resolved)
