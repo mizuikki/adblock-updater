@@ -42,6 +42,7 @@ def fetch_page(api_url, page, timeout):
         [
             "curl",
             "-fsSL",
+            "--compressed",
             "--connect-timeout",
             "10",
             "--max-time",
