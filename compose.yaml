@@ -1,0 +1,46 @@
+name: adblock-updater
+
+services:
+  adblock-updater:
+    image: adblock-updater:local
+    build:
+      context: .
+      args:
+        ALPINE_VERSION: ${ALPINE_VERSION:-3.24}
+        SING_BOX_VERSION: ${SING_BOX_VERSION:-1.14}
+        APK_MIRROR: ${APK_MIRROR:-}
+        SING_BOX_RELEASE_BASE_URL: ${SING_BOX_RELEASE_BASE_URL:-}
+        SING_BOX_RELEASES_API_URL: ${SING_BOX_RELEASES_API_URL:-}
+        SING_BOX_DOWNLOAD_URL: ${SING_BOX_DOWNLOAD_URL:-}
+    container_name: adblock-updater
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 10s
+    environment:
+      - TZ=${TZ:-UTC}
+      - UPDATE_TIME=${UPDATE_TIME:-04:30}
+      - UPDATE_BUDGET_SECONDS=${UPDATE_BUDGET_SECONDS:-180}
+      - CONNECT_TIMEOUT_SECONDS=${CONNECT_TIMEOUT_SECONDS:-10}
+      - REQUEST_TIMEOUT_SECONDS=${REQUEST_TIMEOUT_SECONDS:-45}
+      - CURL_RETRIES=${CURL_RETRIES:-2}
+      - VALIDATION_TIMEOUT_SECONDS=${VALIDATION_TIMEOUT_SECONDS:-15}
+      - RETRY_DELAYS_SECONDS=${RETRY_DELAYS_SECONDS:-30,60,120,300,1800}
+      # No rule sources are enabled by default; configure at least one in .env.
+      - DOWNLOAD_URL_1
+      - DOWNLOAD_URL_2
+      - DOWNLOAD_URL_3
+      - DOWNLOAD_URL_4
+    volumes:
+      - ${DATA_PATH:-./data}:/data
+    networks:
+      - updater
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  updater:
+    name: ${UPDATER_NETWORK:-adblock-updater}
+    external: ${UPDATER_NETWORK_EXTERNAL:-false}

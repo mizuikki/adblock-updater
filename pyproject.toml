@@ -1,0 +1,15 @@
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+# The build directory contains source code, so do not use Ruff's default exclusions.
+exclude = [".git", ".venv", ".ruff_cache", "__pycache__", "data"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]
+
+[tool.pyright]
+include = ["build", "scripts", "tests"]
+extraPaths = ["scripts"]
+pythonVersion = "3.11"
+pythonPlatform = "Linux"
+typeCheckingMode = "basic"

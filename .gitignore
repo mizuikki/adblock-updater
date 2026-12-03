@@ -1,0 +1,9 @@
+.env
+.env.*
+!.env.example
+data/
+__pycache__/
+*.py[cod]
+*.tar
+.venv/
+.ruff_cache/
